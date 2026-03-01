@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Advanced School Fees Management System</title>
+
+<style>
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:Arial, sans-serif;
+}
+
+body{
+    background:linear-gradient(-45deg,#1e3c72,#2a5298,#0f2027,#203a43);
+    background-size:400% 400%;
+    animation:gradient 10s ease infinite;
+    color:white;
+    padding:20px;
+}
+
+@keyframes gradient{
+    0%{background-position:0% 50%;}
+    50%{background-position:100% 50%;}
+    100%{background-position:0% 50%;}
+}
+
+.container{
+    background:white;
+    color:black;
+    padding:20px;
+    border-radius:10px;
+    max-width:1200px;
+    margin:auto;
+    box-shadow:0 0 20px rgba(0,0,0,0.4);
+}
+
+h1{
+    text-align:center;
+    margin-bottom:20px;
+    color:#2a5298;
+}
+
+.dashboard{
+    display:flex;
+    justify-content:space-between;
+    flex-wrap:wrap;
+    margin-bottom:20px;
+}
+
+.card{
+    background:#2a5298;
+    color:white;
+    padding:15px;
+    border-radius:8px;
+    width:23%;
+    text-align:center;
+    margin-bottom:10px;
+}
+
+input, select{
+    padding:8px;
+    margin:5px;
+}
+
+button{
+    padding:8px 15px;
+    border:none;
+    background:#2a5298;
+    color:white;
+    cursor:pointer;
+    border-radius:5px;
+}
+
+button:hover{
+    background:#1e3c72;
+}
+
+table{
+    width:100%;
+    border-collapse:collapse;
+    margin-top:15px;
+}
+
+th,td{
+    border:1px solid #ddd;
+    padding:8px;
+    text-align:center;
+}
+
+th{
+    background:#2a5298;
+    color:white;
+}
+
+.status-paid{color:green;font-weight:bold;}
+.status-partial{color:orange;font-weight:bold;}
+.status-unpaid{color:red;font-weight:bold;}
+
+.search-box{
+    margin-top:10px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h1>Advanced School Fees Management System</h1>
+
+<div id="datetime"></div>
+
+<div class="dashboard">
+<div class="card">Total Students<br><span id="totalStudents">0</span></div>
+<div class="card">Total Collection<br>Rs <span id="totalCollection">0</span></div>
+<div class="card">Total Remaining<br>Rs <span id="totalRemaining">0</span></div>
+<div class="card">Fully Paid Students<br><span id="paidCount">0</span></div>
+</div>
+
+<h3>Add Student</h3>
+
+<input type="text" id="name" placeholder="Student Name">
+<input type="text" id="class" placeholder="Class">
+<input type="text" id="roll" placeholder="Roll No">
+<input type="number" id="total" placeholder="Total Fees">
+<input type="number" id="paid" placeholder="Paid Fees">
+<button onclick="addStudent()">Add</button>
+
+<div class="search-box">
+<input type="text" id="search" placeholder="Search by Name" onkeyup="searchStudent()">
+<input type="text" id="filterClass" placeholder="Filter by Class" onkeyup="filterByClass()">
+</div>
+
+<table id="feesTable">
+<thead>
+<tr>
+<th>Name</th>
+<th>Class</th>
+<th>Roll</th>
+<th>Total</th>
+<th>Paid</th>
+<th>Remaining</th>
+<th>Status</th>
+<th>Actions</th>
+</tr>
+</thead>
+<tbody></tbody>
+</table>
+
+</div>
+
+<script>
+let students = JSON.parse(localStorage.getItem("students")) || [];
+
+function updateDateTime(){
+    document.getElementById("datetime").innerHTML =
+    "Current Date & Time: " + new Date().toLocaleString();
+}
+setInterval(updateDateTime,1000);
+
+function saveData(){
+    localStorage.setItem("students",JSON.stringify(students));
+}
+
+function addStudent(){
+    let name=document.getElementById("name").value;
+    let studentClass=document.getElementById("class").value;
+    let roll=document.getElementById("roll").value;
+    let total=parseFloat(document.getElementById("total").value);
+    let paid=parseFloat(document.getElementById("paid").value);
+
+    if(!name || !studentClass || !roll || !total || paid==null) return;
+
+    students.push({name,studentClass,roll,total,paid});
+    saveData();
+    displayStudents();
+    clearInputs();
+}
+
+function clearInputs(){
+    document.querySelectorAll("input").forEach(input=>{
+        if(input.id!=="search" && input.id!=="filterClass") input.value="";
+    });
+}
+
+function getStatus(total,paid){
+    if(paid>=total) return "Paid";
+    if(paid>0) return "Partial";
+    return "Unpaid";
+}
+
+function displayStudents(){
+    let tbody=document.querySelector("#feesTable tbody");
+    tbody.innerHTML="";
+    let totalCollection=0;
+    let totalRemaining=0;
+    let paidCount=0;
+
+    students.forEach((s,index)=>{
+        let remaining=s.total-s.paid;
+        totalCollection+=s.paid;
+        totalRemaining+=remaining;
+
+        if(getStatus(s.total,s.paid)=="Paid") paidCount++;
+
+        let row=`
+        <tr>
+        <td>${s.name}</td>
+        <td>${s.studentClass}</td>
+        <td>${s.roll}</td>
+        <td>${s.total}</td>
+        <td>${s.paid}</td>
+        <td>${remaining}</td>
+        <td class="status-${getStatus(s.total,s.paid).toLowerCase()}">
+        ${getStatus(s.total,s.paid)}
+        </td>
+        <td>
+        <button onclick="editStudent(${index})">Edit</button>
+        <button onclick="deleteStudent(${index})">Delete</button>
+        <button onclick="generateReceipt(${index})">Receipt</button>
+        </td>
+        </tr>
+        `;
+        tbody.innerHTML+=row;
+    });
+
+    document.getElementById("totalStudents").innerText=students.length;
+    document.getElementById("totalCollection").innerText=totalCollection;
+    document.getElementById("totalRemaining").innerText=totalRemaining;
+    document.getElementById("paidCount").innerText=paidCount;
+}
+
+function deleteStudent(index){
+    students.splice(index,1);
+    saveData();
+    displayStudents();
+}
+
+function editStudent(index){
+    let s=students[index];
+    document.getElementById("name").value=s.name;
+    document.getElementById("class").value=s.studentClass;
+    document.getElementById("roll").value=s.roll;
+    document.getElementById("total").value=s.total;
+    document.getElementById("paid").value=s.paid;
+    students.splice(index,1);
+    saveData();
+    displayStudents();
+}
+
+function generateReceipt(index){
+    let s=students[index];
+    let remaining=s.total-s.paid;
+    alert(
+        "----- Fee Receipt -----\n"+
+        "Name: "+s.name+"\n"+
+        "Class: "+s.studentClass+"\n"+
+        "Roll: "+s.roll+"\n"+
+        "Total: "+s.total+"\n"+
+        "Paid: "+s.paid+"\n"+
+        "Remaining: "+remaining+"\n"+
+        "Status: "+getStatus(s.total,s.paid)
+    );
+}
+
+function searchStudent(){
+    let value=document.getElementById("search").value.toLowerCase();
+    let rows=document.querySelectorAll("#feesTable tbody tr");
+    rows.forEach(row=>{
+        row.style.display=row.cells[0].innerText.toLowerCase().includes(value)?"":"none";
+    });
+}
+
+function filterByClass(){
+    let value=document.getElementById("filterClass").value.toLowerCase();
+    let rows=document.querySelectorAll("#feesTable tbody tr");
+    rows.forEach(row=>{
+        row.style.display=row.cells[1].innerText.toLowerCase().includes(value)?"":"none";
+    });
+}
+
+displayStudents();
+</script>
+
+</body>
+</html>
